@@ -52,13 +52,21 @@ service.interceptors.response.use(
   },
   error => {
     console.error('响应错误:', error)
+    console.error('错误详情:', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      url: error.config?.url,
+      method: error.config?.method,
+      data: error.response?.data,
+      headers: error.response?.headers
+    })
     
     // 处理网络错误
     let errorMessage = '网络错误，请稍后重试'
     if (error.response) {
       switch (error.response.status) {
         case 400:
-          errorMessage = '请求参数错误'
+          errorMessage = '请求参数错误: ' + (error.response.data?.message || '')
           break
         case 401:
           errorMessage = '未授权，请重新登录'
@@ -69,13 +77,14 @@ service.interceptors.response.use(
           window.location.href = '/login'
           break
         case 403:
-          errorMessage = '拒绝访问'
+          errorMessage = '拒绝访问: ' + (error.response.data?.message || '权限不足')
+          console.error('403错误详细信息:', JSON.stringify(error.response.data))
           break
         case 404:
-          errorMessage = '请求的资源不存在'
+          errorMessage = '请求的资源不存在: ' + error.config?.url
           break
         case 500:
-          errorMessage = '服务器内部错误'
+          errorMessage = '服务器内部错误: ' + (error.response.data?.message || '')
           break
         default:
           errorMessage = error.response.data?.message || '请求失败'

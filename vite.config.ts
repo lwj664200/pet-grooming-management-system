@@ -11,13 +11,20 @@ export default defineConfig({
     }
   },
   server: {
+    port: 5173,
     // 配置代理，将API请求转发到后端服务
     proxy: {
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
-        // 不需要重写路径，因为后端已经配置了context-path为/api
-        // rewrite: (path) => path.replace(/^\/api/, '')
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, '/api'),
+        configure: (proxy, options) => {
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.setHeader('Origin', 'http://localhost:8080');
+          });
+          return proxy;
+        }
       }
     }
   }

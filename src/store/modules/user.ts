@@ -28,63 +28,50 @@ export const useUserStore = defineStore('user', () => {
     try {
       console.log('开始登录，请求数据:', userData)
       // 调用后端登录API - 注意：响应拦截器会处理非200状态码，返回Promise.reject
-      const data = await axios.post('/users/login', userData)
-      console.log('登录API响应完整数据:', JSON.stringify(data))
+    const response = await axios.post('/users/login', userData)
+      console.log('登录API响应完整数据:', JSON.stringify(response))
       
-      // 由于响应拦截器已经处理了错误情况，这里直接处理成功情况
-      // 检查响应数据中是否包含必要的token字段
-      // 考虑不同的响应数据结构
+      // 处理响应数据
       let tokenValue = null
       let userInfoValue = null
       
-      // 尝试多种可能的token位置
-      if (data && typeof data === 'object') {
-        // 标准结构
-        if (data.token) {
-          tokenValue = data.token
-          userInfoValue = data.userInfo || null
-        }
-        // 可能的其他结构
-        else if (data.data && data.data.token) {
-          tokenValue = data.data.token
-          userInfoValue = data.data.userInfo || null
-        }
-        // 检查是否有其他可能的token字段名
-        else if (data.access_token) {
-          tokenValue = data.access_token
-          userInfoValue = data.user_info || data.user || null
+      if (response && typeof response === 'object') {
+        // 首先检查是否有data字段（根据后端返回格式）
+        if (response.data) {
+          const data = response.data
+          // 检查token位置
+          tokenValue = data.token || data.access_token || ''
+          // 获取用户信息
+          userInfoValue = data.userInfo || data.user_info || data.user || null
+        } else {
+          // 直接从根级别查找
+          tokenValue = response.token || response.access_token || ''
+          userInfoValue = response.userInfo || response.user_info || response.user || null
         }
       }
       
+      // 由于响应拦截器已经通过code=200验证了成功，即使没有token也可以认为登录成功
+      // 保存获取到的状态
       if (tokenValue) {
         console.log('登录成功，获取到token:', tokenValue)
-        // 保存登录状态
         token.value = tokenValue
-        userInfo.value = userInfoValue
-        
-        // 本地存储
         localStorage.setItem('token', tokenValue)
-        if (userInfoValue) {
-          localStorage.setItem('userInfo', JSON.stringify(userInfoValue))
-        }
-        
-        return true
-      } else {
-        console.log('登录失败：未获取到有效token，响应数据:', JSON.stringify(data))
-        // 提供更详细的错误信息
-        const errorMsg = data ? `登录失败：后端返回数据中未包含token，响应数据: ${JSON.stringify(data)}` : '登录失败：后端未返回数据'
-        ElMessage.error(errorMsg)
-        throw new Error(errorMsg)
       }
+      
+      if (userInfoValue) {
+        console.log('登录成功，获取到用户信息:', JSON.stringify(userInfoValue))
+        userInfo.value = userInfoValue
+        localStorage.setItem('userInfo', JSON.stringify(userInfoValue))
+      }
+      
+      return true
     } catch (error: any) {
       console.error('登录失败捕获到异常:', error)
       console.error('异常详细信息:', JSON.stringify(error.response?.data) || error.message)
-      // 如果错误是我们抛出的，不需要重复显示
-      if (!error.message.includes('未获取到有效token')) {
-        // 显示更友好的错误信息
-        const errorMsg = error.response?.data?.message || error.message || '登录失败，请检查用户名和密码是否正确'
-        ElMessage.error(errorMsg)
-      }
+      
+      // 显示错误信息
+      const errorMsg = error.response?.data?.message || error.message || '登录失败，请检查用户名和密码是否正确'
+      ElMessage.error(errorMsg)
       return false
     } finally {
       loading.value = false
