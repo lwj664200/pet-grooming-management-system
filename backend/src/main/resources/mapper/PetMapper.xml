@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petgrooming.mapper.PetMapper">
+    
+    <select id="findByCustomerId" resultType="com.petgrooming.entity.Pet">
+        SELECT * FROM pets WHERE customer_id = #{customerId}
+    </select>
+    
+    <select id="findByType" resultType="com.petgrooming.entity.Pet">
+        SELECT * FROM pets WHERE type = #{type}
+    </select>
+    
+    <select id="findByCustomerIdAndNameLike" resultType="com.petgrooming.entity.Pet">
+        SELECT * FROM pets WHERE customer_id = #{customerId} AND name LIKE #{name}
+    </select>
+</mapper>
